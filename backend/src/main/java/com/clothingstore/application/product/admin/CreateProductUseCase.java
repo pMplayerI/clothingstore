@@ -1,0 +1,24 @@
+package com.clothingstore.application.product.admin;
+
+import com.clothingstore.domain.product.Product;
+import com.clothingstore.ports.cache.CatalogCache;
+import com.clothingstore.ports.persistence.ProductRepository;
+import org.springframework.stereotype.Service;
+
+@Service
+public class CreateProductUseCase {
+
+    private final ProductRepository productRepository;
+    private final CatalogCache catalogCache;
+
+    public CreateProductUseCase(ProductRepository productRepository, CatalogCache catalogCache) {
+        this.productRepository = productRepository;
+        this.catalogCache = catalogCache;
+    }
+
+    public Product execute(Product product) {
+        Product saved = productRepository.save(product);
+        catalogCache.evictAll();
+        return saved;
+    }
+}
