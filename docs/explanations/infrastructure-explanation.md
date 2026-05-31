@@ -128,4 +128,4 @@ Invoke-WebRequest http://localhost:8080/api/products
 Invoke-WebRequest http://localhost:8080
 ```
 
-*Tài liệu phản ánh trạng thái infrastructure hiện tại sau khi gom NGINX/Prometheus/Redis/MariaDB/Kafka config vào `infras/` và loại local/runtime/private artifacts khỏi phần push.*
+*Tài liệu phản ánh trạng thái infrastructure hiện tại sau Phase 8 và source whitelist/docs sync, với NGINX/Prometheus/Redis/MariaDB/Kafka config trong `infras/` và local/runtime/private artifacts nằm ngoài phần push.*

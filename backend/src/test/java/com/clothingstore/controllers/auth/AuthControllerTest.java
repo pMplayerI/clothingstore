@@ -1,0 +1,84 @@
+package com.clothingstore.controllers.auth;
+
+import com.clothingstore.dtos.auth.LoginRequest;
+import com.clothingstore.dtos.auth.RegisterRequest;
+import com.clothingstore.models.user.User;
+import com.clothingstore.models.user.UserRole;
+import com.clothingstore.services.auth.GetCurrentUserUseCase;
+import com.clothingstore.services.auth.RegisterUserUseCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class AuthControllerTest {
+
+    private final RegisterUserUseCase registerUser = mock(RegisterUserUseCase.class);
+    private final GetCurrentUserUseCase getCurrentUser = mock(GetCurrentUserUseCase.class);
+    private final AuthenticationManager authenticationManager = mock(AuthenticationManager.class);
+    private final AuthController controller = new AuthController(registerUser, getCurrentUser, authenticationManager);
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void registerReturnsBadRequestWhenEmailAlreadyExists() {
+        RegisterRequest request = new RegisterRequest("user@example.com", "secret", "User");
+        when(registerUser.execute("user@example.com", "secret", "User"))
+                .thenThrow(new IllegalArgumentException("Email already exists"));
+
+        ResponseEntity<?> response = controller.register(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo("Email already exists");
+    }
+
+    @Test
+    void loginReturnsForbiddenWhenSpringSecurityReportsDisabledAccount() {
+        LoginRequest request = new LoginRequest("USER@EXAMPLE.COM", "secret");
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenThrow(new DisabledException("disabled"));
+
+        ResponseEntity<?> response = controller.login(request, new MockHttpServletRequest(), new MockHttpServletResponse());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getBody()).isEqualTo("Tài khoản chưa được kích hoạt");
+    }
+
+    @Test
+    void loginStoresSecurityContextInSessionForActiveUser() {
+        LoginRequest request = new LoginRequest("USER@EXAMPLE.COM", "secret");
+        Authentication authentication = new UsernamePasswordAuthenticationToken("user@example.com", "secret");
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
+        when(getCurrentUser.execute("user@example.com")).thenReturn(Optional.of(activeUser()));
+        MockHttpServletRequest servletRequest = new MockHttpServletRequest();
+
+        ResponseEntity<?> response = controller.login(request, servletRequest, new MockHttpServletResponse());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(servletRequest.getSession(false)).isNotNull();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(authentication);
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+    }
+
+    private User activeUser() {
+        return new User(1L, "user@example.com", "hash", "User", UserRole.USER, "ACTIVE");
+    }
+}

@@ -1,4 +1,4 @@
-# Ignore everything by default. Only source/config files explicitly unignored below may be committed.
+# Ignore everything by default. Only explicitly unignored source/config files may be committed.
 *
 
 # Root source/config files
@@ -8,14 +8,14 @@
 !/.env.example
 !/docker-compose.yml
 
-# Backend source/config only
+# Backend source/config
 !/backend/
 !/backend/Dockerfile
 !/backend/pom.xml
 !/backend/src/
 !/backend/src/**
 
-# Frontend source/config only
+# Frontend source/config
 !/frontend/
 !/frontend/Dockerfile
 !/frontend/package.json
@@ -27,7 +27,7 @@
 !/frontend/src/
 !/frontend/src/**
 
-# Worker source/config only
+# Worker source/config
 !/worker/
 !/worker/Dockerfile
 !/worker/pom.xml
@@ -41,14 +41,13 @@
 !/infras/kafka.properties
 !/infras/prometheus.yml
 !/infras/nginx.conf
-!/infras/nginx.prod.conf
 
 # Explanation docs are source context; planning docs stay local.
 !/docs/
 !/docs/explanations/
 !/docs/explanations/**
 
-# Never commit local env/secrets, runtime output, dependencies, generated artifacts, or local automation/context.
+# Safety deny-list for secrets, generated files, build output, backups, and runtime artifacts.
 .env
 .env.*
 !.env.example
@@ -60,29 +59,11 @@ dist/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
-backend/target/
-worker/target/
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/build/
-frontend/coverage/
-frontend/next-env.d.ts
-.runtime/
-logs/
 *.log
 *.pid
-backups/
-scripts/
-assets/
-templates/
-.claude/
-docs/plannings/
 *.sql
 *.dump
 *.bak
-.minio/
-minio-data/
 *.pem
 *.key
 *.crt

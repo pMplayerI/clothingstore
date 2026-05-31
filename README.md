@@ -30,7 +30,7 @@ ClothingStore là website e-commerce bán quần áo local-first. Hệ thống g
 | Worker | Implemented: Kafka order consumer, inventory, COD payment, notification, loyalty |
 | Infrastructure | Implemented: Docker Compose dev stack, NGINX dev proxy, MariaDB, Redis, Kafka, MinIO, Prometheus |
 | Source whitelist | Git is configured to commit only required source/config; local artifacts such as backups/scripts/assets/templates/prod secrets stay ignored |
-| Next phase | Planned: production hardening if needed |
+| Next phase | Planned: Phase 9 — not defined yet |
 
 ---
 
@@ -92,7 +92,7 @@ Invoke-WebRequest http://localhost:8080/api/health
 
 | Email | Password |
 |---|---|
-| `admin@clothingstore.local` | `password123` |
+| `admin@clothingstore.local` | `admin123` |
 
 Admin pages:
 
@@ -215,7 +215,7 @@ npm --prefix frontend run build
 | Backend test | Maven container command | Spring Boot test suite | Implemented |
 | Local source stack | `docker compose up --build -d` | Dev Compose stack driven by root `.env` | Implemented |
 | Production deployment | external/private config | Keep production env, HTTPS config, certs and overlays outside the committed source whitelist | Planned/ops-owned |
-| Production hardening | future phase if needed | publish only NGINX `80/443`, keep app/infra services internal, use real secrets outside git | Planned |
+| Production hardening | completed Phase 7 baseline | publish only NGINX `80/443`, keep app/infra services internal, use real secrets outside git | Implemented baseline |
 
 ---
 
@@ -238,30 +238,38 @@ npm --prefix frontend run build
 │   ├── Dockerfile
 │   └── src/
 │       ├── app/                      Next.js App Router route/layout files
-│       ├── screens/                  Route-level UI components
-│       ├── components/               Common UI and layout shell components
-│       ├── api/                      Backend API clients
-│       ├── dtos/                     Auth/cart/admin-product request validation
-│       ├── hooks/                    Client orchestration/state/effects/API calls
-│       ├── states/                   Reusable state helpers for complex UI state
-│       ├── styles/                   Design tokens and shared class helpers
-│       └── types/                    Shared frontend contracts
+│       ├── features/                 Feature modules: API, DTOs, hooks, screens, state, types, components
+│       ├── layouts/                  App shell layout components
+│       └── styles/                   Design tokens and shared class helpers
 ├── backend/                          Spring Boot Core API source
 │   ├── Dockerfile
 │   ├── pom.xml
 │   └── src/
 │       ├── main/java/com/clothingstore/
-│       │   ├── domain/               Domain models and business rules
-│       │   ├── application/          API use cases
-│       │   ├── ports/                Persistence/cache/storage/messaging ports
-│       │   └── adapters/             Web/persistence/cache/security/storage adapters
-│       └── test/                     Backend tests
+│       │   ├── controllers/          REST controllers and web helpers
+│       │   ├── dtos/                 Request/response API contracts
+│       │   ├── services/             Use cases and business orchestration
+│       │   ├── repositories/         Cache/storage/messaging and domain-scoped persistence repositories
+│       │   ├── models/               Domain models/enums and JPA entities
+│       │   ├── middlewares/          Security/auth pipeline and global API error handling
+│       │   └── configs/              Redis config and seed runner
+│       └── test/                     Backend controller/middleware/service/DTO tests
 ├── worker/                           Spring Boot Kafka worker source
 │   ├── Dockerfile
 │   ├── pom.xml
-│   └── src/                          Order consumer, inventory/COD/notification/loyalty processing
+│   └── src/
+│       └── main/java/com/clothingstore/
+│           ├── middlewares/          Kafka message listener pipeline
+│           ├── services/             Order event use case orchestration
+│           ├── repositories/         Persistence/cache/payment/notification integrations
+│           ├── models/               Domain models/enums and JPA entities
+│           └── configs/              Redis config
 └── docs/
     └── explanations/                 Service-level technical explanations committed as source context
+        ├── backend-explanation.md
+        ├── worker-explanation.md
+        ├── frontend-explanation.md
+        └── infrastructure-explanation.md
 ```
 
 ---
@@ -270,7 +278,8 @@ npm --prefix frontend run build
 
 | Document | Purpose |
 |---|---|
-| `docs/explanations/backend-explanation.md` | Backend architecture, APIs, worker and business flow |
+| `docs/explanations/backend-explanation.md` | Backend Core API architecture, APIs and publisher flow |
+| `docs/explanations/worker-explanation.md` | Kafka worker structure, order event processing and idempotency |
 | `docs/explanations/frontend-explanation.md` | Next.js UI structure, pages, services and behavior |
 | `docs/explanations/infrastructure-explanation.md` | Docker Compose, NGINX, Prometheus, MinIO/MariaDB backup and runtime ports |
 
@@ -300,6 +309,7 @@ npm --prefix frontend run build
 
 - The committed source whitelist intentionally excludes local/runtime/private material such as `.env`, `.claude/`, `backups/`, `scripts/`, root `assets/`, `templates/`, production overlays/certs/secrets and `docs/plannings/`.
 - Production secrets/certs/overlays should live outside the committed source whitelist; production should publish only NGINX `80/443`, while frontend/backend/worker/infra services stay on Docker/internal networks.
+- Backend and worker now use Layered Java packages. Persistence repositories are grouped by domain subpackage with `Repository` interfaces, `RepositoryImpl` implementations and JPA files.
 - The worker is a separate Docker service and now builds from its own root `worker/` Spring Boot source module; backend only publishes order events.
 - Prometheus actively scrapes metrics; backend and worker only export metrics, and production Prometheus should remain internal-only.
 - MariaDB, Redis, Kafka, NGINX and Prometheus source configs live under `infras/`; MinIO stays env/command configured instead of using a comparable source `.conf` file.
