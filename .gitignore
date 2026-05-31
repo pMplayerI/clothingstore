@@ -34,13 +34,14 @@
 !/worker/src/
 !/worker/src/**
 
-# Monitoring source/config
-!/monitoring/
-!/monitoring/**
-
-# NGINX local source config only. Do not commit production nginx/compose/env templates.
-!/nginx/
-!/nginx/nginx.conf
+# Infrastructure source/config
+!/infras/
+!/infras/redis.conf
+!/infras/mariadb.cnf
+!/infras/kafka.properties
+!/infras/prometheus.yml
+!/infras/nginx.conf
+!/infras/nginx.prod.conf
 
 # Explanation docs are source context; planning docs stay local.
 !/docs/

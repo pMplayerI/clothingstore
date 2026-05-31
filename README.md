@@ -29,7 +29,7 @@ ClothingStore là website e-commerce bán quần áo local-first. Hệ thống g
 | Backend API | Implemented: catalog, auth/session, cart, checkout, order APIs, admin APIs, account activation, metrics proxy |
 | Worker | Implemented: Kafka order consumer, inventory, COD payment, notification, loyalty |
 | Infrastructure | Implemented: Docker Compose dev stack, NGINX dev proxy, MariaDB, Redis, Kafka, MinIO, Prometheus |
-| Source whitelist | Git is configured to commit only required source/config; local artifacts such as backups/scripts/assets/templates/prod overlays stay ignored |
+| Source whitelist | Git is configured to commit only required source/config; local artifacts such as backups/scripts/assets/templates/prod secrets stay ignored |
 | Next phase | Planned: production hardening if needed |
 
 ---
@@ -111,8 +111,7 @@ The repository uses a whitelist `.gitignore`. Commit only the source/config need
 backend/
 frontend/
 worker/
-monitoring/
-nginx/nginx.conf
+infras/
 docs/explanations/
 .env.example
 docker-compose.yml
@@ -120,7 +119,7 @@ README.md
 LICENSE
 ```
 
-Local/generated material stays ignored, including `.env`, `.claude/`, `backups/`, `scripts/`, root `assets/`, `templates/`, production overlays/templates, `docs/plannings/`, build outputs and dependencies.
+Local/generated material stays ignored, including `.env`, `.claude/`, `backups/`, `scripts/`, root `assets/`, `templates/`, production overlays/certs/secrets, `docs/plannings/`, build outputs and dependencies.
 
 ---
 
@@ -228,10 +227,13 @@ npm --prefix frontend run build
 ├── LICENSE                           MIT license
 ├── docker-compose.yml                Local full-stack orchestration, env-driven
 ├── .env.example                      Local/dev placeholder environment template
-├── nginx/
-│   └── nginx.conf                    Dev reverse proxy config
-├── monitoring/
-│   └── prometheus.yml                Prometheus scrape config and reloadable dev monitoring config
+├── infras/
+│   ├── nginx.conf                    Dev reverse proxy config
+│   ├── nginx.prod.conf               Production NGINX template config without certs/secrets
+│   ├── prometheus.yml                Prometheus scrape config and reloadable dev monitoring config
+│   ├── redis.conf                    Redis runtime config for local Compose
+│   ├── mariadb.cnf                   MariaDB server config for local Compose
+│   └── kafka.properties              Kafka single-node KRaft config reference for local Compose
 ├── frontend/                         Next.js storefront and admin UI
 │   ├── Dockerfile
 │   └── src/
@@ -283,10 +285,10 @@ npm --prefix frontend run build
 | Backend API | `backend:8080` | Internal Docker network via NGINX, Kafka listener disabled |
 | Worker | `worker:8080` | Internal Docker network, builds from `worker/`, Kafka listener enabled |
 | Prometheus | `http://localhost:9005` | Dev host port only; production internal-only |
-| MariaDB | `localhost:3306` | Dev host port only; production internal-only, database `BanHangDB` |
-| Redis | `localhost:6379` | Dev host port only; production internal-only |
-| Kafka | `localhost:9092` | Dev host port only; production internal-only, topic `orders` |
-| MinIO API | `http://localhost:9000` | Dev host port only; production internal-only, bucket `clothes` |
+| MariaDB | `localhost:3306` | Dev host port only; production internal-only, database `BanHangDB`, config `infras/mariadb.cnf` |
+| Redis | `localhost:6379` | Dev host port only; production internal-only, config `infras/redis.conf` |
+| Kafka | `localhost:9092` | Dev host port only; production internal-only, topic `orders`, config reference `infras/kafka.properties` |
+| MinIO API | `http://localhost:9000` | Dev host port only; production internal-only, bucket `clothes`, configured by env/command |
 | MinIO Console | `http://localhost:9001` | Dev credentials only; production internal-only |
 | phpMyAdmin | `http://localhost:9002` | MariaDB UI |
 | Kafka UI | `http://localhost:9003` | Kafka topic/consumer UI |
@@ -296,10 +298,11 @@ npm --prefix frontend run build
 
 ## Notes On Accuracy
 
-- The committed source whitelist intentionally excludes local/runtime/private material such as `.env`, `.claude/`, `backups/`, `scripts/`, root `assets/`, `templates/`, production overlays/templates and `docs/plannings/`.
-- Production deployment config should live outside the committed source whitelist; production should publish only NGINX `80/443`, while frontend/backend/worker/infra services stay on Docker/internal networks.
+- The committed source whitelist intentionally excludes local/runtime/private material such as `.env`, `.claude/`, `backups/`, `scripts/`, root `assets/`, `templates/`, production overlays/certs/secrets and `docs/plannings/`.
+- Production secrets/certs/overlays should live outside the committed source whitelist; production should publish only NGINX `80/443`, while frontend/backend/worker/infra services stay on Docker/internal networks.
 - The worker is a separate Docker service and now builds from its own root `worker/` Spring Boot source module; backend only publishes order events.
 - Prometheus actively scrapes metrics; backend and worker only export metrics, and production Prometheus should remain internal-only.
+- MariaDB, Redis, Kafka, NGINX and Prometheus source configs live under `infras/`; MinIO stays env/command configured instead of using a comparable source `.conf` file.
 - Product delete in admin is soft delete: products become `INACTIVE`, public catalog/detail no longer show them.
 - Default credentials and secrets are development-only.
 - Backup data under `backups/` and generated folders such as `frontend/.next/`, `frontend/node_modules/`, `backend/target/` should not be treated as source of truth.

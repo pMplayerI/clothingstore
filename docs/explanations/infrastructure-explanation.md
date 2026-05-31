@@ -2,7 +2,7 @@
 
 ## Vai trò
 
-Infrastructure chạy môi trường dev cho 8 thành phần chính: Frontend, NGINX, Core API, Kafka, Worker, Redis, MariaDB, MinIO. Cấu hình local tập trung qua `.env` root, Docker Compose fail-fast khi thiếu biến bắt buộc, frontend/backend/worker/infra chạy sau Docker network. Source whitelist hiện chỉ commit cấu hình cần thiết để chạy local; production overlays/templates, scripts, root assets, backups và local Claude context không nằm trong source push.
+Infrastructure chạy môi trường dev cho 8 thành phần chính: Frontend, NGINX, Core API, Kafka, Worker, Redis, MariaDB, MinIO. Cấu hình local tập trung qua `.env` root, Docker Compose fail-fast khi thiếu biến bắt buộc, frontend/backend/worker/infra chạy sau Docker network. Các config hạ tầng nằm trong `infras/`; production secrets/certs/overlays, scripts, root assets, backups và local Claude context không nằm trong source push.
 
 ## Cấu trúc
 
@@ -10,8 +10,12 @@ Infrastructure chạy môi trường dev cho 8 thành phần chính: Frontend, N
 ├── docker-compose.yml       ← Dev stack orchestration, đọc biến từ .env root
 ├── .env.example             ← Template env local/dev dùng placeholder, không chứa secret thật
 ├── .env                     ← Env local thật, Docker Compose tự đọc, không commit
-├── nginx/nginx.conf         ← Reverse proxy routes dev
-├── monitoring/              ← Prometheus scrape config nội bộ
+├── infras/nginx.conf        ← Reverse proxy routes dev
+├── infras/nginx.prod.conf   ← Production NGINX template, không chứa certs/secrets
+├── infras/prometheus.yml    ← Prometheus scrape config nội bộ
+├── infras/redis.conf        ← Redis runtime config cho local Compose
+├── infras/mariadb.cnf       ← MariaDB server config cho local Compose
+├── infras/kafka.properties  ← Kafka single-node KRaft config reference
 ├── frontend/Dockerfile      ← Next.js dev container
 ├── backend/Dockerfile       ← Spring Boot Core API build/runtime container
 └── worker/Dockerfile        ← Spring Boot Kafka worker build/runtime container
@@ -28,10 +32,10 @@ Dev ports lấy từ `.env` root hoặc default trong `docker-compose.yml`.
 | Backend | internal `8080` | internal only | Spring Boot Core API, quản lý HTTP API và publish Kafka event, chỉ NGINX/container gọi nội bộ |
 | Worker | internal `8080` | internal only | Spring Boot worker image build từ `worker/`, listener Kafka bật, xử lý order async |
 | Prometheus | 9005 | internal only | Scrape backend/worker Actuator, exporters, MinIO metrics, blackbox probes và Prometheus self-metrics |
-| MariaDB | 3306 | internal only | Database `BanHangDB`, source of truth catalog; metrics qua `mariadb-exporter` |
-| Redis | 6379 | internal only | Catalog cache + user cart cache; metrics qua `redis-exporter` |
-| Kafka | 9092 | internal only | Message broker topic `orders` cho worker xử lý inventory/COD payment/notification/loyalty; metrics topic/partition/lag qua `kafka-exporter` |
-| MinIO API | 9000 | internal only | Object storage API; public URL nên đi qua domain/proxy khi production |
+| MariaDB | 3306 | internal only | Database `BanHangDB`, source of truth catalog, chạy với `infras/mariadb.cnf`; metrics qua `mariadb-exporter` |
+| Redis | 6379 | internal only | Catalog cache + user cart cache, chạy với `infras/redis.conf`; metrics qua `redis-exporter` |
+| Kafka | 9092 | internal only | Message broker topic `orders` cho worker xử lý inventory/COD payment/notification/loyalty; có `infras/kafka.properties` làm config reference và metrics topic/partition/lag qua `kafka-exporter` |
+| MinIO API | 9000 | internal only | Object storage API cấu hình bằng env/command; public URL nên đi qua domain/proxy khi production |
 | MinIO Console | 9001 | internal only | Object storage UI |
 | phpMyAdmin | 9002 | internal/profile ops only | MariaDB web UI dev/ops |
 | Kafka UI | 9003 | internal/profile ops only | Kafka topics/messages/consumer groups UI dev/ops |
@@ -61,7 +65,7 @@ Dev ports lấy từ `.env` root hoặc default trong `docker-compose.yml`.
 - Frontend mount `./frontend:/app`, giữ `node_modules` và `.next` trong container volume, bật polling watcher để Next dev server nhận thay đổi source trên Windows/Docker Desktop mà không cần rebuild image.
 - Backend mount `./backend:/app`, chạy `mvn spring-boot:run` từ Maven build stage và dùng `spring-boot-devtools` để restart app khi source/resource đổi; Maven dependencies cache trong volume `maven-repo`.
 - Worker mount `./worker:/app`, chạy `mvn spring-boot:run` với `spring-boot-devtools` và dùng chung cache volume `maven-repo`.
-- Prometheus mount `./monitoring` và bật `--web.enable-lifecycle`; service `prometheus-reloader` theo dõi file config và POST `/-/reload` khi `monitoring/prometheus.yml` đổi.
+- Prometheus mount `./infras/prometheus.yml` và bật `--web.enable-lifecycle`; service `prometheus-reloader` theo dõi file config và POST `/-/reload` khi `infras/prometheus.yml` đổi.
 - Đổi dependency (`package.json`, `pom.xml`) hoặc Dockerfile vẫn nên chạy lại `docker compose up --build -d <service>` để image/dependency được cập nhật.
 
 ## Infra UI
@@ -71,6 +75,10 @@ Dev ports lấy từ `.env` root hoặc default trong `docker-compose.yml`.
 - RedisInsight: `http://localhost:9004`, dùng để cấu hình/xem Redis `redis:6379`, gồm catalog keys và cart keys `cart:user:{userId}`.
 - Prometheus: `http://localhost:9005`, scrape jobs `backend`, `worker`, `prometheus`, `nginx`, `mariadb`, `redis`, `kafka`, `minio-*` và `blackbox`; admin UI đọc dashboard tổng hợp qua backend API `/api/admin/metrics`.
 - Exporters nội bộ: `blackbox-exporter:9115`, `nginx-exporter:9113`, `mariadb-exporter:9104`, `redis-exporter:9121`, `kafka-exporter:9308`; các port này không publish ra host.
+
+## Service config files
+
+`infras/` giữ các config file hạ tầng có dạng source rõ ràng: NGINX, Prometheus, Redis, MariaDB và Kafka. MariaDB mount `infras/mariadb.cnf` vào include path `/etc/mysql/conf.d/`; Redis chạy trực tiếp bằng `infras/redis.conf`. Kafka vẫn giữ env `KAFKA_*` trong Compose làm runtime chính để không phá flow KRaft/entrypoint của image `apache/kafka`, đồng thời mount `infras/kafka.properties` làm config reference cùng giá trị single-node dev hiện tại. MinIO không có file `.conf` source tương đương trong setup này; cấu hình MinIO vẫn đi qua command/env và data directory.
 
 ## Catalog seed runtime
 
@@ -85,7 +93,7 @@ Seed chỉ chạy khi bảng product đang trống. Root `assets/` hiện đư�
 
 ## Source whitelist và local artifacts
 
-`.gitignore` dùng whitelist: chỉ commit root source/config chính, `backend/`, `frontend/`, `worker/`, `monitoring/`, `nginx/nginx.conf` và `docs/explanations/`.
+`.gitignore` dùng whitelist: chỉ commit root source/config chính, `backend/`, `frontend/`, `worker/`, `infras/` và `docs/explanations/`.
 
 Các path local/generated/private không push:
 
@@ -100,7 +108,6 @@ templates/
 docs/plannings/
 docker-compose.prod.yml
 .env.production.example
-nginx/nginx.prod.conf
 ```
 
 Nếu một script/asset/template trở thành bắt buộc để build hoặc chạy app, cần whitelist từng file cụ thể thay vì mở cả thư mục.
@@ -121,4 +128,4 @@ Invoke-WebRequest http://localhost:8080/api/products
 Invoke-WebRequest http://localhost:8080
 ```
 
-*Tài liệu phản ánh trạng thái infrastructure hiện tại sau khi source whitelist chỉ giữ dev stack/source config và loại local/runtime/private artifacts khỏi phần push.*
+*Tài liệu phản ánh trạng thái infrastructure hiện tại sau khi gom NGINX/Prometheus/Redis/MariaDB/Kafka config vào `infras/` và loại local/runtime/private artifacts khỏi phần push.*
