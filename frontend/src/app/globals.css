@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #f5f2ed;
   --foreground: #171717;
 }
 
@@ -12,15 +12,27 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: #fafaf9;
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.9), transparent 28rem),
+    linear-gradient(180deg, #f8f5ef 0%, #eee8dd 100%);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  outline-color: #1c1917;
+  outline-offset: 3px;
 }

@@ -1,4 +1,4 @@
-import { AdminProductForm } from "@/components/admin-product-form";
+﻿import { AdminProductForm } from "@/screens/admin-product-form-page";
 
 export default function NewAdminProductPage() {
   return (

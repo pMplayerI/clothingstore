@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class RegisterUserUseCase {
 
-    private static final String ACTIVE_STATUS = "ACTIVE";
+    private static final String INACTIVE_STATUS = "INACTIVE";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -31,7 +31,7 @@ public class RegisterUserUseCase {
                 passwordEncoder.encode(password),
                 fullName.trim(),
                 UserRole.USER,
-                ACTIVE_STATUS
+                INACTIVE_STATUS
         ));
     }
 }

@@ -25,12 +25,12 @@ ClothingStore là website e-commerce bán quần áo local-first. Hệ thống g
 
 | Area | Current state |
 |---|---|
-| Frontend | Implemented: catalog, product detail, auth, cart, checkout, orders, admin metrics/orders/products |
-| Backend API | Implemented: catalog, auth/session, cart, checkout, order APIs, admin APIs, metrics proxy |
+| Frontend | Implemented: catalog, product detail, auth, cart, checkout, orders, admin metrics/orders/products/accounts |
+| Backend API | Implemented: catalog, auth/session, cart, checkout, order APIs, admin APIs, account activation, metrics proxy |
 | Worker | Implemented: Kafka order consumer, inventory, COD payment, notification, loyalty |
-| Infrastructure | Implemented: Docker Compose, NGINX dev proxy, MariaDB, Redis, Kafka, MinIO, Prometheus |
-| Production template | Implemented: HTTPS NGINX template and local backup scripts |
-| Next phase | Planned: production hardening |
+| Infrastructure | Implemented: Docker Compose dev stack, NGINX dev proxy, MariaDB, Redis, Kafka, MinIO, Prometheus |
+| Source whitelist | Git is configured to commit only required source/config; local artifacts such as backups/scripts/assets/templates/prod overlays stay ignored |
+| Next phase | Planned: production hardening if needed |
 
 ---
 
@@ -66,8 +66,13 @@ Run commands from the repository root.
 ### 1. Full local runtime
 
 ```powershell
+Copy-Item .env.example .env
 docker compose up --build -d
 ```
+
+`docker-compose.yml` reads required centralized values from the root `.env` and fails fast when a required variable is missing. The committed `.env.example` is only a placeholder template; the real local `.env` is ignored by git.
+
+The local Compose stack is dev-hot-reload oriented: frontend source is bind-mounted into Next dev, backend/worker run `mvn spring-boot:run` with DevTools restart, and Prometheus config is reloaded by a small watcher sidecar.
 
 Main entry point:
 
@@ -96,18 +101,26 @@ Admin pages:
 | Metrics dashboard | `http://localhost:8080/admin` |
 | Orders dashboard | `http://localhost:8080/admin/orders` |
 | Products dashboard | `http://localhost:8080/admin/products` |
+| Accounts dashboard | `http://localhost:8080/admin/accounts` |
 
-### 4. Backup local data
+### 4. Source files committed to git
 
-Requires the Docker stack and `clothingstore_default` network to be running.
+The repository uses a whitelist `.gitignore`. Commit only the source/config needed to run the app:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/backup-mariadb.ps1
-powershell -ExecutionPolicy Bypass -File scripts/backup-minio.ps1
-powershell -ExecutionPolicy Bypass -File scripts/backup-all.ps1
+```text
+backend/
+frontend/
+worker/
+monitoring/
+nginx/nginx.conf
+docs/explanations/
+.env.example
+docker-compose.yml
+README.md
+LICENSE
 ```
 
-Backups are written under `backups/` and should not be committed or shared.
+Local/generated material stays ignored, including `.env`, `.claude/`, `backups/`, `scripts/`, root `assets/`, `templates/`, production overlays/templates, `docs/plannings/`, build outputs and dependencies.
 
 ---
 
@@ -119,7 +132,7 @@ Backups are written under `backups/` and should not be committed or shared.
 docker compose up --build -d
 ```
 
-This starts NGINX, frontend, backend, worker, MariaDB, Redis, Kafka, MinIO, Prometheus, phpMyAdmin, Kafka UI and RedisInsight.
+This starts NGINX, frontend, backend, worker, MariaDB, Redis, Kafka, MinIO, Prometheus, internal metrics exporters, phpMyAdmin, Kafka UI and RedisInsight. Prometheus scrapes application metrics, exporters and blackbox availability probes; `/admin` displays the full-stack metrics summary through the backend API.
 
 ### 2. Frontend only
 
@@ -134,10 +147,11 @@ Frontend default dev URL:
 http://localhost:3000
 ```
 
-### 3. Backend tests
+### 3. Backend / worker checks
 
 ```powershell
-docker run --rm -v "${PWD}/backend:/workspace" -w /workspace maven:3.9.11-eclipse-temurin-21 mvn test
+docker run --rm -v "${PWD}\backend:/workspace" -w /workspace maven:3.9.11-eclipse-temurin-21 mvn test -q
+docker run --rm -v "${PWD}\worker:/workspace" -w /workspace maven:3.9.11-eclipse-temurin-21 mvn test -q
 ```
 
 ### 4. Frontend build
@@ -200,8 +214,9 @@ npm --prefix frontend run build
 | Local full stack | `docker compose up --build -d` | NGINX, frontend, backend, worker, DB/cache/broker/storage/monitoring | Implemented |
 | Frontend dev | `npm --prefix frontend run dev` | Next.js app on host | Implemented |
 | Backend test | Maven container command | Spring Boot test suite | Implemented |
-| Production NGINX template | `nginx/nginx.prod.conf` | HTTPS proxy template for frontend/backend | Implemented |
-| Production hardening | Phase 7 roadmap | prod env/compose/security/restore/observability | Planned |
+| Local source stack | `docker compose up --build -d` | Dev Compose stack driven by root `.env` | Implemented |
+| Production deployment | external/private config | Keep production env, HTTPS config, certs and overlays outside the committed source whitelist | Planned/ops-owned |
+| Production hardening | future phase if needed | publish only NGINX `80/443`, keep app/infra services internal, use real secrets outside git | Planned |
 
 ---
 
@@ -211,44 +226,40 @@ npm --prefix frontend run build
 .
 ├── README.md                         Project overview and local usage
 ├── LICENSE                           MIT license
-├── CLAUDE.md                         Project rules for Claude Code
-├── docker-compose.yml                Local full-stack orchestration
-├── .env.example                      Sample environment variables
-├── assets/                           Seed product images for dev catalog
+├── docker-compose.yml                Local full-stack orchestration, env-driven
+├── .env.example                      Local/dev placeholder environment template
 ├── nginx/
-│   ├── nginx.conf                    Dev reverse proxy config
-│   └── nginx.prod.conf               Production HTTPS reverse proxy template
+│   └── nginx.conf                    Dev reverse proxy config
 ├── monitoring/
-│   └── prometheus.yml                Prometheus scrape config for backend/worker
-├── scripts/
-│   ├── backup-all.ps1                Runs all local backups
-│   ├── backup-mariadb.ps1            MariaDB dump backup
-│   └── backup-minio.ps1              MinIO bucket mirror backup
-├── backups/                          Local backup output, do not commit data
+│   └── prometheus.yml                Prometheus scrape config and reloadable dev monitoring config
 ├── frontend/                         Next.js storefront and admin UI
 │   ├── Dockerfile
 │   └── src/
-│       ├── app/                      App Router pages
-│       ├── components/               Product/cart/order/admin UI components
-│       ├── hooks/                    UI orchestration hooks
-│       ├── services/                 Backend API clients
-│       ├── schemas/                  Contract and validation constants
-│       ├── state/                    UI/cart state skeleton
-│       ├── styles/                   Design tokens/style helpers
+│       ├── app/                      Next.js App Router route/layout files
+│       ├── screens/                  Route-level UI components
+│       ├── components/               Common UI and layout shell components
+│       ├── api/                      Backend API clients
+│       ├── dtos/                     Auth/cart/admin-product request validation
+│       ├── hooks/                    Client orchestration/state/effects/API calls
+│       ├── states/                   Reusable state helpers for complex UI state
+│       ├── styles/                   Design tokens and shared class helpers
 │       └── types/                    Shared frontend contracts
-├── backend/                          Spring Boot Core API and worker source
+├── backend/                          Spring Boot Core API source
 │   ├── Dockerfile
 │   ├── pom.xml
 │   └── src/
 │       ├── main/java/com/clothingstore/
 │       │   ├── domain/               Domain models and business rules
-│       │   ├── application/          Use cases
+│       │   ├── application/          API use cases
 │       │   ├── ports/                Persistence/cache/storage/messaging ports
 │       │   └── adapters/             Web/persistence/cache/security/storage adapters
 │       └── test/                     Backend tests
+├── worker/                           Spring Boot Kafka worker source
+│   ├── Dockerfile
+│   ├── pom.xml
+│   └── src/                          Order consumer, inventory/COD/notification/loyalty processing
 └── docs/
-    ├── explanations/                 Service-level technical explanations
-    └── plannings/planning.md         Roadmap and current project context
+    └── explanations/                 Service-level technical explanations committed as source context
 ```
 
 ---
@@ -257,7 +268,6 @@ npm --prefix frontend run build
 
 | Document | Purpose |
 |---|---|
-| `docs/plannings/planning.md` | Roadmap, current phase, target architecture and runtime context |
 | `docs/explanations/backend-explanation.md` | Backend architecture, APIs, worker and business flow |
 | `docs/explanations/frontend-explanation.md` | Next.js UI structure, pages, services and behavior |
 | `docs/explanations/infrastructure-explanation.md` | Docker Compose, NGINX, Prometheus, MinIO/MariaDB backup and runtime ports |
@@ -271,13 +281,13 @@ npm --prefix frontend run build
 | NGINX entry | `http://localhost:8080` | Public local entry point |
 | Frontend | `frontend:3000` | Internal Docker network via NGINX |
 | Backend API | `backend:8080` | Internal Docker network via NGINX, Kafka listener disabled |
-| Worker | `worker:8080` | Internal Docker network, Kafka listener enabled |
-| Prometheus | `http://localhost:9005` | Scrapes backend/worker metrics |
-| MariaDB | `localhost:3306` | Database `BanHangDB` |
-| Redis | `localhost:6379` | Catalog cache and cart cache |
-| Kafka | `localhost:9092` | Topic `orders` |
-| MinIO API | `http://localhost:9000` | Bucket `clothes` |
-| MinIO Console | `http://localhost:9001` | Dev credentials only |
+| Worker | `worker:8080` | Internal Docker network, builds from `worker/`, Kafka listener enabled |
+| Prometheus | `http://localhost:9005` | Dev host port only; production internal-only |
+| MariaDB | `localhost:3306` | Dev host port only; production internal-only, database `BanHangDB` |
+| Redis | `localhost:6379` | Dev host port only; production internal-only |
+| Kafka | `localhost:9092` | Dev host port only; production internal-only, topic `orders` |
+| MinIO API | `http://localhost:9000` | Dev host port only; production internal-only, bucket `clothes` |
+| MinIO Console | `http://localhost:9001` | Dev credentials only; production internal-only |
 | phpMyAdmin | `http://localhost:9002` | MariaDB UI |
 | Kafka UI | `http://localhost:9003` | Kafka topic/consumer UI |
 | RedisInsight | `http://localhost:9004` | Redis UI |
@@ -286,9 +296,10 @@ npm --prefix frontend run build
 
 ## Notes On Accuracy
 
-- Phase 6 is complete: admin products/media, admin orders, Prometheus metrics dashboard, worker separation, production NGINX template and backup scripts are present.
-- The worker is a separate Docker service but currently uses the same backend source/image with Kafka listener enabled.
-- Prometheus actively scrapes metrics; backend and worker only export metrics.
+- The committed source whitelist intentionally excludes local/runtime/private material such as `.env`, `.claude/`, `backups/`, `scripts/`, root `assets/`, `templates/`, production overlays/templates and `docs/plannings/`.
+- Production deployment config should live outside the committed source whitelist; production should publish only NGINX `80/443`, while frontend/backend/worker/infra services stay on Docker/internal networks.
+- The worker is a separate Docker service and now builds from its own root `worker/` Spring Boot source module; backend only publishes order events.
+- Prometheus actively scrapes metrics; backend and worker only export metrics, and production Prometheus should remain internal-only.
 - Product delete in admin is soft delete: products become `INACTIVE`, public catalog/detail no longer show them.
 - Default credentials and secrets are development-only.
 - Backup data under `backups/` and generated folders such as `frontend/.next/`, `frontend/node_modules/`, `backend/target/` should not be treated as source of truth.

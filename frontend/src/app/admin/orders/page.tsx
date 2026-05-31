@@ -1,4 +1,4 @@
-import { AdminOrdersView } from "@/components/admin-orders-view";
+﻿import { AdminOrdersView } from "@/screens/admin-orders-page";
 
 export default function AdminOrdersPage() {
   return (

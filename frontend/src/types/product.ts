@@ -26,3 +26,5 @@ export type Product = {
   variants: ProductVariant[];
   media: ProductMedia[];
 };
+
+export type AdminProductRequestDto = Product;

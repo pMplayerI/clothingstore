@@ -1,5 +1,12 @@
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        name: ${SERVER_SERVLET_SESSION_COOKIE_NAME:CLOTHINGSTORE_SESSION}
+        http-only: ${SERVER_SERVLET_SESSION_COOKIE_HTTP_ONLY:true}
+        secure: ${SERVER_SERVLET_SESSION_COOKIE_SECURE:false}
+        same-site: ${SERVER_SERVLET_SESSION_COOKIE_SAME_SITE:Lax}
 
 spring:
   application:
@@ -28,8 +35,6 @@ management:
         include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:health,info,prometheus}
 
 app:
-  kafka:
-    listeners-enabled: ${APP_KAFKA_LISTENERS_ENABLED:false}
   minio:
     endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
     public-endpoint: ${MINIO_PUBLIC_ENDPOINT:http://localhost:9000}

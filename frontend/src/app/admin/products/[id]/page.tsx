@@ -1,4 +1,4 @@
-import { AdminProductEditView } from "@/components/admin-product-edit-view";
+import { AdminProductEditView } from "@/screens/admin-product-edit-page";
 
 type AdminProductPageProps = {
   params: Promise<{ id: string }>;

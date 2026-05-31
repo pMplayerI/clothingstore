@@ -4,6 +4,7 @@ import com.clothingstore.domain.user.User;
 import com.clothingstore.ports.persistence.UserRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -13,6 +14,11 @@ public class UserPersistenceAdapter implements UserRepository {
 
     public UserPersistenceAdapter(UserJpaRepository userJpaRepository) {
         this.userJpaRepository = userJpaRepository;
+    }
+
+    @Override
+    public List<User> findAll() {
+        return userJpaRepository.findAll().stream().map(this::toDomain).toList();
     }
 
     @Override

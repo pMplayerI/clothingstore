@@ -1,4 +1,4 @@
-import { AdminProductsView } from "@/components/admin-products-view";
+﻿import { AdminProductsView } from "@/screens/admin-products-page";
 
 export default function AdminProductsPage() {
   return (

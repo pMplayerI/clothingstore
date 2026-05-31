@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    private static final String ACTIVE_STATUS = "ACTIVE";
 
     private final RegisterUserUseCase registerUser;
     private final GetCurrentUserUseCase getCurrentUser;
@@ -37,28 +40,38 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
         try {
             User user = registerUser.execute(request.email(), request.password(), request.fullName());
             return ResponseEntity.ok(AuthResponse.from(user));
         } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest().body(exception.getMessage());
         }
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@RequestBody LoginRequest request, HttpServletRequest servletRequest, HttpServletResponse response) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email().toLowerCase(), request.password())
-        );
+    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest servletRequest, HttpServletResponse response) {
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.email().toLowerCase(), request.password())
+            );
+        } catch (DisabledException exception) {
+            return ResponseEntity.status(403).body("Tài khoản chưa được kích hoạt");
+        }
+
+        User user = getCurrentUser.execute(authentication.getName()).orElseThrow();
+        if (!ACTIVE_STATUS.equals(user.status())) {
+            SecurityContextHolder.clearContext();
+            return ResponseEntity.status(403).body("Tài khoản chưa được kích hoạt");
+        }
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         servletRequest.getSession(true).setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 
-        User user = getCurrentUser.execute(authentication.getName()).orElseThrow();
-        return AuthResponse.from(user);
+        return ResponseEntity.ok(AuthResponse.from(user));
     }
 
     @PostMapping("/logout")

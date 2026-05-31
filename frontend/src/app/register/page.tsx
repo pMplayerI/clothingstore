@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AuthForm } from "@/components/auth-form";
+import { AuthForm } from "@/screens/auth-page";
 
 export default function RegisterPage() {
   return (

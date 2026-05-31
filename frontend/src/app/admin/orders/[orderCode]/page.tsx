@@ -1,4 +1,4 @@
-import { AdminOrderDetailView } from "@/components/admin-order-detail-view";
+import { AdminOrderDetailView } from "@/screens/admin-order-detail-page";
 
 type AdminOrderPageProps = {
   params: Promise<{ orderCode: string }>;

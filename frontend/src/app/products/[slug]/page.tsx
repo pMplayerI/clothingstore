@@ -1,5 +1,5 @@
-import { ProductDetail } from "@/components/product-detail";
-import { getProduct } from "@/services/product-service";
+import { ProductDetail } from "@/screens/product-detail-page";
+import { getProduct } from "@/api/product-api";
 import { notFound } from "next/navigation";
 
 type ProductPageProps = {
@@ -8,11 +8,13 @@ type ProductPageProps = {
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
+  let product;
 
   try {
-    const product = await getProduct(slug);
-    return <ProductDetail product={product} />;
+    product = await getProduct(slug);
   } catch {
     notFound();
   }
+
+  return <ProductDetail product={product} />;
 }

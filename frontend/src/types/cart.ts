@@ -15,3 +15,13 @@ export type Cart = {
   items: CartItem[];
   total: number;
 };
+
+export type AddCartItemRequestDto = {
+  productSlug: string;
+  variantId: number;
+  quantity: number;
+};
+
+export type UpdateCartItemRequestDto = {
+  quantity: number;
+};

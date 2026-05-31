@@ -1,4 +1,4 @@
-import { OrdersView } from "@/components/orders-view";
+import { OrdersView } from "@/screens/orders-page";
 
 export default function OrdersPage() {
   return (

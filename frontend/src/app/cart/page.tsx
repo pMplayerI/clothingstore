@@ -1,4 +1,4 @@
-import { CartView } from "@/components/cart-view";
+import { CartView } from "@/screens/cart-page";
 
 export default function CartPage() {
   return (
