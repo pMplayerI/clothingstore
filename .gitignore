@@ -64,6 +64,7 @@ next-env.d.ts
 *.sql
 *.dump
 *.bak
+!backend/src/main/resources/db/migration/*.sql
 *.pem
 *.key
 *.crt
