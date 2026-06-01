@@ -50,7 +50,7 @@ Dev ports lấy từ `.env` root hoặc default trong `docker-compose.yml`.
 - NGINX dùng Docker DNS resolver `127.0.0.11` với `valid=10s` để tự resolve lại `frontend`/`backend` khi container được recreate.
 - Frontend `3000`, backend `8080` và worker `8080` chỉ expose nội bộ Docker, không publish ra host.
 - Frontend container gọi backend qua `NEXT_PUBLIC_API_BASE_URL=http://nginx/api`.
-- Prometheus scrape backend/worker qua Docker network, MinIO metrics endpoints, Prometheus self-metrics và exporter services cho frontend availability, NGINX, MariaDB, Redis, Kafka, phpMyAdmin, Kafka UI, RedisInsight, MinIO Console. Frontend dashboard gọi `/api/admin/metrics`, không gọi Prometheus trực tiếp.
+- Prometheus scrape backend/worker qua Docker network, MinIO metrics endpoints, Prometheus self-metrics và exporter services cho frontend availability, NGINX, MariaDB, Redis, Kafka, phpMyAdmin, Kafka UI, RedisInsight, MinIO Console. Frontend dashboard gọi `/api/admin/metrics`, không gọi Prometheus trực tiếp; backend cache snapshot admin metrics trong Redis key `admin:metrics:snapshot` TTL 10 giây trước khi query lại Prometheus.
 - Production config không nằm trong source whitelist hiện tại. Khi triển khai production, tạo overlay/env/HTTPS config riêng ngoài git; trạng thái production đúng vẫn là chỉ NGINX public `80/443`, frontend/backend/worker/Prometheus/MariaDB/Redis/Kafka/MinIO/ops UIs giữ internal-only.
 
 ## Env tập trung
@@ -72,7 +72,7 @@ Dev ports lấy từ `.env` root hoặc default trong `docker-compose.yml`.
 
 - phpMyAdmin: `http://localhost:9002`, auto-connect MariaDB service `mariadb:3306`.
 - Kafka UI: `http://localhost:9003`, cluster `clothingstore`, bootstrap `kafka:9092`, xem topic `orders` và consumer group `clothingstore-worker` xử lý tồn kho, COD payment, notification, loyalty.
-- RedisInsight: `http://localhost:9004`, dùng để cấu hình/xem Redis `redis:6379`, gồm catalog keys và cart keys `cart:user:{userId}`.
+- RedisInsight: `http://localhost:9004`, dùng để cấu hình/xem Redis `redis:6379`, gồm catalog keys, cart keys `cart:user:{userId}` và snapshot admin metrics ngắn hạn `admin:metrics:snapshot`.
 - Prometheus: `http://localhost:9005`, scrape jobs `backend`, `worker`, `prometheus`, `nginx`, `mariadb`, `redis`, `kafka`, `minio-*` và `blackbox`; admin UI đọc dashboard tổng hợp qua backend API `/api/admin/metrics`.
 - Exporters nội bộ: `blackbox-exporter:9115`, `nginx-exporter:9113`, `mariadb-exporter:9104`, `redis-exporter:9121`, `kafka-exporter:9308`; các port này không publish ra host.
 

@@ -132,7 +132,7 @@ Chi tiết worker, order event handling, inventory/COD/notification/loyalty side
 
 Backend export Prometheus metrics qua `/actuator/prometheus` nhờ Micrometer registry. Endpoint này không được route công khai qua NGINX; Prometheus scrape nội bộ Docker từ service `backend` và `worker`.
 
-Admin dashboard không gọi Prometheus trực tiếp từ browser. Frontend gọi `/api/admin/metrics`, backend query Prometheus HTTP API (`PROMETHEUS_URL`, mặc định `http://prometheus:9090`) và trả metrics gọn cho backend/worker.
+Admin dashboard không gọi Prometheus trực tiếp từ browser. Frontend gọi `/api/admin/metrics`, backend đọc snapshot Redis `admin:metrics:snapshot` TTL 10 giây nếu còn hạn; khi cache miss/cache lỗi, backend query Prometheus HTTP API (`PROMETHEUS_URL`, mặc định `http://prometheus:9090`), lưu snapshot ngắn hạn rồi trả metrics gọn cho frontend.
 
 ## Seed ảnh sản phẩm
 
