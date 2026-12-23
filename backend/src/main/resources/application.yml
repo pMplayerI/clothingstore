@@ -1,5 +1,11 @@
 server:
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 2KB
   port: ${SERVER_PORT:8080}
+  # Trust X-Forwarded-For from the reverse proxy on a private address, so login limits see the real client.
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:
@@ -35,6 +41,9 @@ management:
         include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:health,info,prometheus}
 
 app:
+  orders:
+    republish-after: ${APP_ORDERS_REPUBLISH_AFTER:60s}
+    republish-every: ${APP_ORDERS_REPUBLISH_EVERY:30s}
   minio:
     endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
     public-endpoint: ${MINIO_PUBLIC_ENDPOINT:http://localhost:9000}

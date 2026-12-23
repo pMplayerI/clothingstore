@@ -2,6 +2,7 @@ package com.clothingstore.repositories.cache;
 
 import com.clothingstore.models.product.Product;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +16,8 @@ public interface CatalogCache {
     void putProductDetail(Product product);
 
     void evictAll();
+
+    void evictAfterStockChange(Collection<String> productSlugs);
 }
 
 

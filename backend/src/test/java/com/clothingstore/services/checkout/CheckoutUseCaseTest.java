@@ -15,6 +15,9 @@ import com.clothingstore.repositories.persistence.payment.PaymentRepository;
 import com.clothingstore.repositories.persistence.product.ProductRepository;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -70,6 +73,7 @@ class CheckoutUseCaseTest {
     @Test
     void createsOrderPaymentClearsCartAndPublishesEvent() {
         when(cartCache.get(1L)).thenReturn(Optional.of(cartWithOneItem(2)));
+        when(cartCache.delete(1L)).thenReturn(true);
         when(productRepository.findBySlug("ao-khoac")).thenReturn(Optional.of(productWithVariant(5)));
         when(orderRepository.save(any())).thenAnswer(invocation -> {
             Order order = invocation.getArgument(0);
@@ -89,6 +93,39 @@ class CheckoutUseCaseTest {
         assertThat(result.payment().status()).isEqualTo(PaymentStatus.PENDING);
         verify(cartCache).delete(1L);
         verify(orderEventPublisher).publish(99L, result.order().orderCode());
+    }
+
+    @Test
+    void createsNoOrderWhenAnotherCheckoutAlreadyTookTheCart() {
+        when(cartCache.get(1L)).thenReturn(Optional.of(cartWithOneItem(1)));
+        when(productRepository.findBySlug("ao-khoac")).thenReturn(Optional.of(productWithVariant(5)));
+        when(cartCache.delete(1L)).thenReturn(false);
+
+        assertThatThrownBy(() -> useCase.execute(1L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Cart has already been checked out");
+
+        verify(orderRepository, never()).save(any());
+        verify(orderEventPublisher, never()).publish(any(), any());
+    }
+
+    @Test
+    void givesTheCartBackWhenTheOrderIsRolledBack() {
+        Cart cart = cartWithOneItem(1);
+        when(cartCache.get(1L)).thenReturn(Optional.of(cart));
+        when(productRepository.findBySlug("ao-khoac")).thenReturn(Optional.of(productWithVariant(5)));
+        when(cartCache.delete(1L)).thenReturn(true);
+        when(orderRepository.save(any())).thenThrow(new IllegalStateException("database is down"));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            assertThatThrownBy(() -> useCase.execute(1L)).isInstanceOf(IllegalStateException.class);
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(synchronization -> synchronization.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(cartCache).put(cart);
     }
 
     private Cart cartWithOneItem(int quantity) {

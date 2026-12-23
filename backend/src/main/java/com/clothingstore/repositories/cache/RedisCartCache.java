@@ -40,8 +40,8 @@ public class RedisCartCache implements CartCache {
     }
 
     @Override
-    public void delete(Long userId) {
-        redisTemplate.delete(key(userId));
+    public boolean delete(Long userId) {
+        return Boolean.TRUE.equals(redisTemplate.delete(key(userId)));
     }
 
     @Override

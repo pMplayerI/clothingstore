@@ -17,6 +17,14 @@ public interface ProductVariantStockJpaRepository extends JpaRepository<ProductV
             where variant.id = :variantId and variant.stockQuantity >= :quantity
             """)
     int deductStock(@Param("variantId") Long variantId, @Param("quantity") int quantity);
+
+    @Modifying
+    @Query("""
+            update ProductVariantJpaEntity variant
+            set variant.stockQuantity = variant.stockQuantity + :quantity
+            where variant.id = :variantId
+            """)
+    int restoreStock(@Param("variantId") Long variantId, @Param("quantity") int quantity);
 }
 
 

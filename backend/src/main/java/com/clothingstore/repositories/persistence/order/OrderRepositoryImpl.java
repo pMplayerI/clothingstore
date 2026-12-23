@@ -9,6 +9,7 @@ import com.clothingstore.models.order.OrderStatus;
 import com.clothingstore.repositories.persistence.order.OrderRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,6 +45,13 @@ public class OrderRepositoryImpl implements OrderRepository {
     @Override
     public List<Order> findAll() {
         return orderJpaRepository.findAllByOrderByIdDesc().stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public List<Order> findPendingCreatedBetween(LocalDateTime from, LocalDateTime to) {
+        return orderJpaRepository.findTop100ByStatusAndCreatedAtBetweenOrderByIdAsc(OrderStatus.PENDING_PAYMENT, from, to).stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     @Override

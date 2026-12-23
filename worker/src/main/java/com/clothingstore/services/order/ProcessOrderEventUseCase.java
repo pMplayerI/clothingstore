@@ -4,6 +4,7 @@ import com.clothingstore.models.notification.Notification;
 import com.clothingstore.models.notification.NotificationStatus;
 import com.clothingstore.models.notification.NotificationType;
 import com.clothingstore.models.order.Order;
+import com.clothingstore.models.order.OrderItem;
 import com.clothingstore.models.order.OrderStatus;
 import com.clothingstore.models.payment.Payment;
 import com.clothingstore.models.payment.PaymentStatus;
@@ -19,9 +20,12 @@ import com.clothingstore.repositories.persistence.payment.PaymentRepository;
 import com.clothingstore.repositories.persistence.user.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class ProcessOrderEventUseCase {
@@ -79,10 +83,11 @@ public class ProcessOrderEventUseCase {
         if (!stockDeducted) {
             throw new IllegalStateException("Cannot deduct order stock");
         }
-        catalogCache.evictAll();
+        evictCatalogAfterCommit(order);
 
         PaymentStatus paymentStatus = paymentProvider.charge(order, payment);
         if (paymentStatus != PaymentStatus.SUCCESS) {
+            order.items().forEach(item -> inventoryRepository.restoreStock(order.id(), item.variantId(), item.quantity()));
             paymentRepository.updateStatus(order.id(), PaymentStatus.FAILED, null);
             orderRepository.updateStatus(order.id(), OrderStatus.PAYMENT_FAILED);
             return;
@@ -92,6 +97,21 @@ public class ProcessOrderEventUseCase {
         orderRepository.updateStatus(order.id(), OrderStatus.PAID);
         loyaltyRepository.addPoints(order.userId(), order.id(), loyaltyPoints(order));
         sendConfirmation(order);
+    }
+
+    /** Evicting before the commit would let a visitor put the old stock straight back into the cache. */
+    private void evictCatalogAfterCommit(Order order) {
+        List<String> slugs = order.items().stream().map(OrderItem::productSlug).toList();
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            catalogCache.evictAfterStockChange(slugs);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                catalogCache.evictAfterStockChange(slugs);
+            }
+        });
     }
 
     private int loyaltyPoints(Order order) {
