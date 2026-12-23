@@ -22,7 +22,7 @@ export function AdminAccountsView() {
         description="Kích hoạt tài khoản mới, đổi role và khóa/mở tài khoản khác. Admin không thể tự đổi role hoặc trạng thái của chính mình."
       />
 
-      {error ? <p className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700">{error}</p> : null}
+      {error ? <p role="alert" className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700">{error}</p> : null}
 
       <div className={adminTableWrapperClass}>
         <table className="w-full min-w-[920px] text-left text-sm">
@@ -47,6 +47,7 @@ export function AdminAccountsView() {
                   <td className="p-4">
                     <select
                       value={account.role}
+                      aria-label={`Role của ${account.email}`}
                       disabled={isProtected}
                       onChange={(event) => changeRole(account.id, event.target.value as AdminAccountRole)}
                       className={adminAccountSelectClass}
@@ -59,7 +60,7 @@ export function AdminAccountsView() {
                   </td>
                   <td className="p-4">
                     {isProtected ? (
-                      <span className="text-xs font-bold uppercase tracking-[0.16em] text-stone-400">{isSystem ? "Tài khoản hệ thống" : "Không thể tự sửa/xóa"}</span>
+                      <span className="text-xs font-bold uppercase tracking-[0.16em] text-stone-600">{isSystem ? "Tài khoản hệ thống" : "Không thể tự sửa/xóa"}</span>
                     ) : (
                       <div className="flex flex-wrap gap-2">
                         {statusOptions.map((status) => (

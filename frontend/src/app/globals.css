@@ -18,6 +18,18 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {
@@ -28,11 +40,17 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-button,
-a,
-input,
-select,
-textarea {
-  outline-color: #1c1917;
-  outline-offset: 3px;
+@layer base {
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: #1c1917;
+    outline-offset: 3px;
+  }
+
+  ::placeholder {
+    color: #57534d;
+  }
 }

@@ -21,10 +21,10 @@ function HeroSection({ apiStatus }: HeroSectionProps) {
             Trải nghiệm mua sắm quần áo theo phong cách premium: hình ảnh lớn, catalog rõ ràng, checkout nhanh và dashboard vận hành gọn.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="#catalog" className="rounded-full bg-white px-6 py-3 text-sm font-bold uppercase tracking-[0.2em] text-stone-950 transition hover:bg-amber-100">
+            <Link href="#catalog" className="rounded-full bg-white px-6 py-3 focus-visible:outline-white text-sm font-bold uppercase tracking-[0.2em] text-stone-950 transition hover:bg-amber-100">
               Shop catalog
             </Link>
-            <Link href="/cart" className="rounded-full border border-white/40 px-6 py-3 text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:bg-white/10">
+            <Link href="/cart" className="rounded-full border border-white/40 px-6 py-3 focus-visible:outline-white text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:bg-white/10">
               View cart
             </Link>
           </div>
@@ -38,7 +38,7 @@ function HeroSection({ apiStatus }: HeroSectionProps) {
       <div className="relative min-h-[26rem] bg-[linear-gradient(135deg,#f5f2ed_0%,#d9d0c2_45%,#7c2d12_45%,#7c2d12_55%,#1c1917_55%,#1c1917_100%)]">
         <div className="absolute inset-6 rounded-[2rem] border border-white/30 bg-white/10 backdrop-blur-[1px]" />
         <div className="absolute bottom-8 left-8 right-8 rounded-[2rem] bg-white p-6 text-stone-950 shadow-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-stone-500">Reference direction</p>
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-stone-600">Reference direction</p>
           <p className="mt-3 text-2xl font-black uppercase tracking-[-0.05em]">Editorial commerce layout inspired by premium outerwear stores.</p>
         </div>
       </div>
@@ -73,14 +73,14 @@ export default async function Home() {
       <section id="catalog" className="space-y-8 scroll-mt-32">
         <div className="flex flex-col gap-4 border-t border-stone-950/10 pt-10 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
-            <p className="text-xs font-bold uppercase tracking-[0.35em] text-stone-500">Catalog</p>
+            <p className="text-xs font-bold uppercase tracking-[0.35em] text-stone-600">Catalog</p>
             <h2 className="max-w-2xl text-4xl font-black uppercase leading-none tracking-[-0.06em] text-stone-950 sm:text-6xl">New season essentials</h2>
           </div>
           <p className="max-w-md text-sm leading-7 text-stone-600">
             Image-led product discovery, category chips and clean commerce metadata inspired by premium fashion storefronts.
           </p>
         </div>
-        {catalogError ? <p className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700">{catalogError}</p> : <ProductGrid products={products} />}
+        {catalogError ? <p role="alert" className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700">{catalogError}</p> : <ProductGrid products={products} />}
       </section>
     </main>
   );

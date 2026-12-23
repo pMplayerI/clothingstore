@@ -22,7 +22,7 @@ export function ProductCard({ product }: ProductCardProps) {
         {image ? (
           <img src={image.url} alt={image.altText} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         ) : (
-          <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.25em] text-stone-500">No image</div>
+          <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.25em] text-stone-600">No image</div>
         )}
         <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[0.65rem] font-bold uppercase tracking-[0.2em] text-stone-950 backdrop-blur">
           {product.category}
@@ -33,7 +33,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <h2 className="text-lg font-black uppercase leading-tight tracking-[-0.04em] text-stone-950">{product.name}</h2>
           <p className="whitespace-nowrap text-sm font-bold text-stone-700">{formatPrice(product.price)}</p>
         </div>
-        <p className="line-clamp-2 text-sm leading-6 text-stone-500">{product.description}</p>
+        <p className="line-clamp-2 text-sm leading-6 text-stone-600">{product.description}</p>
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-stone-950">View product</p>
       </div>
     </Link>

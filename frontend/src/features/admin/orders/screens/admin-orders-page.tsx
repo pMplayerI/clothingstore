@@ -12,7 +12,7 @@ export function AdminOrdersView() {
   const { orders, error } = useAdminOrders();
 
   if (error) {
-    return <p className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700">{error}</p>;
+    return <p role="alert" className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700">{error}</p>;
   }
 
   return (
@@ -45,7 +45,7 @@ export function AdminOrdersView() {
                 <td className="p-4 text-stone-600">{order.payment.status}</td>
                 <td className="p-4 text-stone-600">{order.items.length}</td>
                 <td className="p-4 font-black text-stone-950">{formatPrice(order.total)}</td>
-                <td className="p-4"><Link className="font-bold text-stone-950 underline underline-offset-4" href={`/admin/orders/${order.orderCode}`}>Chi tiết</Link></td>
+                <td className="p-4"><Link aria-label={`Chi tiết đơn ${order.orderCode}`} className="inline-flex min-h-6 items-center font-bold text-stone-950 underline underline-offset-4" href={`/admin/orders/${order.orderCode}`}>Chi tiết</Link></td>
               </tr>
             ))}
           </tbody>

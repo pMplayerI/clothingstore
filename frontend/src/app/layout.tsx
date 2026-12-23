@@ -26,10 +26,10 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="vi"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col"><SiteHeader />{children}<SiteFooter /></body>
+      <body className="min-h-full flex flex-col"><a href="#noi-dung" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-stone-950 focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-white">Tới nội dung chính</a><SiteHeader /><div id="noi-dung" tabIndex={-1} className="flex min-h-dvh flex-1 flex-col outline-none">{children}</div><SiteFooter /></body>
     </html>
   );
 }

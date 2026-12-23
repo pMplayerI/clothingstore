@@ -2,7 +2,7 @@ export const cardPanelClass = "rounded-[2rem] border border-stone-950/10 bg-whit
 
 export const errorPanelClass = "rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700";
 
-export const mutedPanelClass = "rounded-[2rem] border border-stone-950/10 bg-white/80 p-6 text-stone-500";
+export const mutedPanelClass = "rounded-[2rem] border border-stone-950/10 bg-white/80 p-6 text-stone-600";
 
 export const pillLinkClass = "rounded-full border border-stone-950/10 px-5 py-3 text-xs font-bold uppercase tracking-[0.2em] text-stone-950";
 

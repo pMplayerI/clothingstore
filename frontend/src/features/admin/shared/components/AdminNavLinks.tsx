@@ -18,16 +18,16 @@ const adminLinks: Array<{ href: string; label: string; section: AdminNavSection 
 
 export function AdminNavLinks({ activeSection, extraAction }: AdminNavLinksProps) {
   return (
-    <div className={adminNavContainerClass}>
+    <nav aria-label="Mục quản trị" className={adminNavContainerClass}>
       {adminLinks.map((link) => {
         const active = link.section === activeSection;
         return (
-          <Link key={link.href} href={link.href} className={active ? adminNavActiveLinkClass : adminNavLinkClass}>
+          <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={active ? adminNavActiveLinkClass : adminNavLinkClass}>
             {link.label}
           </Link>
         );
       })}
       {extraAction}
-    </div>
+    </nav>
   );
 }
