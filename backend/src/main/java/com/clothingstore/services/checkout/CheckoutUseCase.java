@@ -16,6 +16,8 @@ import com.clothingstore.repositories.persistence.payment.PaymentRepository;
 import com.clothingstore.repositories.persistence.product.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -60,6 +62,11 @@ public class CheckoutUseCase {
             cartCache.delete(userId);
             throw exception;
         }
+        // Deleting the cart is atomic, so of two simultaneous checkouts only one goes on to create an order.
+        if (!cartCache.delete(userId)) {
+            throw new IllegalArgumentException("Cart has already been checked out");
+        }
+        restoreCartOnRollback(cart);
         BigDecimal total = items.stream()
                 .map(OrderItem::lineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -84,9 +91,22 @@ public class CheckoutUseCase {
                 now,
                 now
         ));
-        cartCache.delete(userId);
         orderEventPublisher.publish(order.id(), order.orderCode());
         return new CheckoutResult(order, payment);
+    }
+
+    private void restoreCartOnRollback(Cart cart) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    cartCache.put(cart);
+                }
+            }
+        });
     }
 
     private OrderItem toOrderItem(CartItem item) {

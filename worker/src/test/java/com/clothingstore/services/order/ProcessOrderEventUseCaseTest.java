@@ -113,7 +113,7 @@ class ProcessOrderEventUseCaseTest {
         useCase.execute(order.id());
 
         verify(inventoryRepository).deductStock(order.id(), 101L, 2);
-        verify(catalogCache).evictAll();
+        verify(catalogCache).evictAfterStockChange(List.of("shirt"));
         verify(paymentRepository).updateStatus(order.id(), PaymentStatus.SUCCESS, "COD-ORD-1");
         verify(orderRepository).updateStatus(order.id(), OrderStatus.PAID);
         verify(loyaltyRepository).addPoints(order.userId(), order.id(), 5);
@@ -135,6 +135,24 @@ class ProcessOrderEventUseCaseTest {
         verify(orderRepository).updateStatus(order.id(), OrderStatus.PAYMENT_FAILED);
         verify(inventoryRepository, never()).deductStock(any(), any(), any(Integer.class));
         verifyNoInteractions(paymentProvider, catalogCache, loyaltyRepository, notificationRepository, notificationSender, userRepository);
+    }
+
+    @Test
+    void executeReturnsStockWhenPaymentIsDeclined() {
+        Order order = order();
+        Payment payment = payment(PaymentStatus.PENDING);
+
+        when(orderRepository.findById(order.id())).thenReturn(Optional.of(order));
+        when(paymentRepository.findByOrderId(order.id())).thenReturn(Optional.of(payment));
+        when(inventoryRepository.hasStock(101L, 2)).thenReturn(true);
+        when(inventoryRepository.deductStock(order.id(), 101L, 2)).thenReturn(true);
+        when(paymentProvider.charge(order, payment)).thenReturn(PaymentStatus.FAILED);
+
+        useCase.execute(order.id());
+
+        verify(inventoryRepository).restoreStock(order.id(), 101L, 2);
+        verify(orderRepository).updateStatus(order.id(), OrderStatus.PAYMENT_FAILED);
+        verifyNoInteractions(loyaltyRepository, notificationRepository, notificationSender);
     }
 
     @Test

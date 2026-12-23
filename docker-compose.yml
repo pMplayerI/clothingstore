@@ -238,7 +238,11 @@ services:
       retries: 12
 
   minio:
-    image: minio/minio:latest
+    # MinIO took its own images off Docker Hub and Quay in September 2026. This is the last free Bitnami build.
+    # It gets no more updates, so plan a move to a storage server that is still maintained.
+    image: bitnamilegacy/minio:2025.7.23
+    user: "0"
+    entrypoint: ["minio"]
     command: server /data --console-address ":${MINIO_CONSOLE_INTERNAL_PORT:?MINIO_CONSOLE_INTERNAL_PORT is required}"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}

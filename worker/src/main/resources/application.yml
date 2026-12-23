@@ -14,6 +14,9 @@ spring:
     open-in-view: false
   kafka:
     bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      # Orders placed before this worker's first start must be handled too. Processing the same order twice is harmless.
+      auto-offset-reset: earliest
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}

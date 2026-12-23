@@ -9,7 +9,8 @@ public interface CartCache {
 
     void put(Cart cart);
 
-    void delete(Long userId);
+    /** Returns true only for the caller that actually removed the cart. */
+    boolean delete(Long userId);
 
     void deleteContainingProduct(String productSlug, java.util.Set<Long> variantIds);
 }

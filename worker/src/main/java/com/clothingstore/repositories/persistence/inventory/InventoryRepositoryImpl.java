@@ -33,15 +33,27 @@ public class InventoryRepositoryImpl implements InventoryRepository {
         }
 
         int updatedRows = stockRepository.deductStock(variantId, quantity);
+        record(orderId, variantId, InventoryTransactionType.DEDUCT, quantity, updatedRows == 1);
+        return updatedRows == 1;
+    }
+
+    @Override
+    public void restoreStock(Long orderId, Long variantId, int quantity) {
+        if (transactionRepository.existsByOrderIdAndVariantIdAndType(orderId, variantId, InventoryTransactionType.RESTORE)) {
+            return;
+        }
+        record(orderId, variantId, InventoryTransactionType.RESTORE, quantity, stockRepository.restoreStock(variantId, quantity) == 1);
+    }
+
+    private void record(Long orderId, Long variantId, InventoryTransactionType type, int quantity, boolean succeeded) {
         InventoryTransactionJpaEntity transaction = new InventoryTransactionJpaEntity();
         transaction.setOrderId(orderId);
         transaction.setVariantId(variantId);
-        transaction.setType(InventoryTransactionType.DEDUCT);
+        transaction.setType(type);
         transaction.setQuantity(quantity);
-        transaction.setStatus(updatedRows == 1 ? InventoryTransactionStatus.SUCCESS : InventoryTransactionStatus.FAILED);
+        transaction.setStatus(succeeded ? InventoryTransactionStatus.SUCCESS : InventoryTransactionStatus.FAILED);
         transaction.setCreatedAt(LocalDateTime.now());
         transactionRepository.save(transaction);
-        return updatedRows == 1;
     }
 }
 
