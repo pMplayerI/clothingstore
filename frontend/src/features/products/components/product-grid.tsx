@@ -28,16 +28,16 @@ export function ProductGrid({ products }: ProductGridProps) {
     <section className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] border border-stone-950/10 bg-white/70 p-4 backdrop-blur">
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setActiveCategory("ALL")} className={categoryButtonClass(activeCategory === "ALL")}>
+          <button type="button" aria-pressed={activeCategory === "ALL"} onClick={() => setActiveCategory("ALL")} className={categoryButtonClass(activeCategory === "ALL")}>
             All
           </button>
           {categories.map((category) => (
-            <button type="button" key={category} onClick={() => setActiveCategory(category)} className={categoryButtonClass(activeCategory === category)}>
+            <button type="button" key={category} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)} className={categoryButtonClass(activeCategory === category)}>
               {category}
             </button>
           ))}
         </div>
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-stone-500">{visibleProducts.length} products</p>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-stone-600">{visibleProducts.length} products</p>
       </div>
       {visibleProducts.length === 0 ? (
         <p className="rounded-[2rem] border border-stone-950/10 bg-white/80 p-8 text-stone-600">Không có sản phẩm trong category này.</p>

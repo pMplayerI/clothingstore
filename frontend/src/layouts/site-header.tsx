@@ -11,7 +11,7 @@ export function SiteHeader() {
       <div className="border-b border-stone-950/10 bg-stone-950 px-4 py-2 text-center text-[0.68rem] font-semibold uppercase tracking-[0.3em] text-stone-50">
         Premium essentials · COD checkout · Loyalty points
       </div>
-      <nav className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-4 text-sm font-semibold text-stone-700 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <nav aria-label="Điều hướng chính" className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-4 text-sm font-semibold text-stone-700 lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="text-xl font-black uppercase tracking-[-0.04em] text-stone-950">
             ClothingStore

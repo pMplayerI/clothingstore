@@ -8,7 +8,7 @@ export function AdminProductsView() {
   const { products, error, remove, hardRemove } = useAdminProducts();
 
   if (error) {
-    return <p className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700">{error}</p>;
+    return <p role="alert" className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-700">{error}</p>;
   }
 
   return (
@@ -22,7 +22,7 @@ export function AdminProductsView() {
 
       <div className="flex flex-col gap-4 rounded-[2rem] border border-stone-950/10 bg-white/85 p-5 shadow-xl shadow-stone-950/5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-stone-500">Catalog actions</p>
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-stone-600">Catalog actions</p>
           <p className="mt-2 text-sm text-stone-600">Tạo sản phẩm mới cùng variants và media trước khi publish lên storefront.</p>
         </div>
         <Link href="/admin/products/new" className="inline-flex justify-center rounded-full bg-stone-950 px-5 py-3 text-xs font-bold uppercase tracking-[0.2em] text-white transition hover:bg-stone-800">
@@ -51,9 +51,9 @@ export function AdminProductsView() {
                 <td className="p-4 text-stone-600">{product.variants.length}</td>
                 <td className="p-4 text-stone-600">{product.media.length}</td>
                 <td className="flex flex-wrap gap-3 p-4">
-                  <Link className="font-bold text-stone-950 underline underline-offset-4" href={`/admin/products/${product.id}`}>Sửa</Link>
-                  <button className="font-bold text-amber-700 underline underline-offset-4" onClick={() => remove(product.id)}>Ẩn</button>
-                  <button className="font-bold text-red-700 underline underline-offset-4" onClick={() => hardRemove(product.id)}>Xóa vĩnh viễn</button>
+                  <Link aria-label={`Sửa ${product.name}`} className="inline-flex min-h-6 min-w-6 items-center font-bold text-stone-950 underline underline-offset-4" href={`/admin/products/${product.id}`}>Sửa</Link>
+                  <button aria-label={`Ẩn ${product.name}`} className="inline-flex min-h-6 min-w-6 items-center font-bold text-amber-700 underline underline-offset-4" onClick={() => remove(product.id)}>Ẩn</button>
+                  <button aria-label={`Xóa vĩnh viễn ${product.name}`} className="inline-flex min-h-6 items-center font-bold text-red-700 underline underline-offset-4" onClick={() => hardRemove(product.id)}>Xóa vĩnh viễn</button>
                 </td>
               </tr>
             ))}
